@@ -1,4 +1,6 @@
-"""Validated representations of facts extracted from DBC files."""
+"""Validated representations of DBC facts and proposed QA test cases."""
+
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict
 
@@ -29,3 +31,37 @@ class ParsedMessage(BaseModel):
     frame_id: int
     length: int
     signals: tuple[ParsedSignal, ...]
+
+
+class ProposedTestCase(BaseModel):
+    """AI-proposed test scenario with its input value domain made explicit."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    case_id: str
+    status: Literal["proposed"] = "proposed"
+    message_name: str
+    signal_name: str
+    category: Literal["normal", "boundary", "invalid"]
+    input_value: int | float | str | None
+    value_domain: Literal["raw", "physical", "not_applicable"]
+    expected_result: str
+    rationale: str
+
+
+class GeneratedTestCases(BaseModel):
+    """Structured output from the Test Engineer agent."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    test_cases: list[ProposedTestCase]
+
+
+class ReviewResult(BaseModel):
+    """QA review and the final reviewed set of proposed test scenarios."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    test_cases: list[ProposedTestCase]
+    findings: list[str]
+    review_summary: str
