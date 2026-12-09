@@ -59,8 +59,9 @@ def create_crew(
         goal="Generate DBC-supported proposed QA scenarios for each relevant signal.",
         backstory=(
             "You are a careful automotive software test engineer. You distinguish raw "
-            "from physical values and only use message, signal, scaling, offset, and "
-            "range facts present in the supplied DBC data."
+            "from physical values and use raw_minimum/raw_maximum only as raw bounds. "
+            "Use physical_minimum/physical_maximum only as physical bounds. Never "
+            "invent message, signal, scaling, offset, or range facts."
         ),
         llm=configured_llm,
         allow_delegation=False,
@@ -84,8 +85,10 @@ def create_crew(
             "cases for the signals. Include normal, applicable boundary, and invalid "
             "scenarios. Do not invent DBC facts or imply that a proposed case is a "
             "validated automotive test. Raw and physical input values must be "
-            "distinguished. If a signal lacks meaningful physical limits, do not "
-            "invent them. Parsed DBC data (JSON): {dbc_messages}"
+            "distinguished. The raw representable bounds and physical DBC bounds "
+            "are separate. If physical bounds or choice constraints are absent, do "
+            "not invent them or claim DBC evidence for application-level invalid "
+            "behavior. Parsed DBC data (JSON): {dbc_messages}"
         ),
         expected_output=(
             "A GeneratedTestCases object with a test_cases list. Each case has case_id, "
@@ -125,8 +128,8 @@ def generate_and_review(messages: tuple[ParsedMessage, ...]) -> ReviewResult:
     """Generate and review proposed cases for already parsed DBC messages."""
     if not messages:
         raise TestGenerationError("The DBC contains no messages to analyze.")
-    crew = create_crew()
     try:
+        crew = create_crew()
         output = crew.kickoff(
             inputs={
                 "dbc_messages": json.dumps(

@@ -16,6 +16,7 @@ BU_: ECU
 BO_ 256 ExampleMessage: 8 ECU
  SG_ SignedSignal : 0|8@1- (0.5,-2) [-66|61.5] "unit" ECU
  SG_ UnsignedSignal : 8|8@1+ (1,0) [0|255] "" ECU
+VAL_ 256 UnsignedSignal 0 "Inactive" 1 "Active";
 '''
 
 
@@ -30,11 +31,14 @@ def test_parse_dbc_extracts_signal_facts(tmp_path: Path) -> None:
     assert (message.name, message.frame_id, message.length) == ("ExampleMessage", 256, 8)
     signed, unsigned = message.signals
     assert (signed.name, signed.length, signed.is_signed) == ("SignedSignal", 8, True)
-    assert (signed.scale, signed.offset, signed.minimum, signed.maximum) == (0.5, -2, -66, 61.5)
+    assert (signed.scale, signed.offset) == (0.5, -2)
+    assert (signed.raw_minimum, signed.raw_maximum) == (-128, 127)
+    assert (signed.physical_minimum, signed.physical_maximum) == (-66, 61.5)
     assert signed.unit == "unit"
     assert unsigned.is_signed is False
-    assert unsigned.minimum == 0
-    assert unsigned.maximum == 255
+    assert (unsigned.raw_minimum, unsigned.raw_maximum) == (0, 255)
+    assert (unsigned.physical_minimum, unsigned.physical_maximum) == (0, 255)
+    assert unsigned.raw_choices == {0: "Inactive", 1: "Active"}
     assert unsigned.unit is None
 
 
@@ -47,7 +51,12 @@ def test_parse_dbc_keeps_unspecified_physical_limits_missing(tmp_path: Path) -> 
 
     signals = parse_dbc(dbc_path)[0].signals
 
-    assert all(signal.minimum is None and signal.maximum is None for signal in signals)
+    assert all(
+        signal.physical_minimum is None and signal.physical_maximum is None
+        for signal in signals
+    )
+    assert signals[0].raw_minimum == -128
+    assert signals[0].raw_maximum == 127
 
 
 def test_parse_dbc_reports_invalid_file(tmp_path: Path) -> None:

@@ -14,12 +14,14 @@ class ParsedSignal(BaseModel):
     start_bit: int
     length: int
     is_signed: bool
+    raw_minimum: int
+    raw_maximum: int
     scale: float
     offset: float
-    minimum: float | None = None
-    maximum: float | None = None
+    physical_minimum: float | None = None
+    physical_maximum: float | None = None
     unit: str | None = None
-    choices: dict[int, str] | None = None
+    raw_choices: dict[int, str] | None = None
 
 
 class ParsedMessage(BaseModel):

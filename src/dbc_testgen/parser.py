@@ -28,12 +28,20 @@ def parse_dbc(path: str | Path) -> tuple[ParsedMessage, ...]:
                         start_bit=signal.start,
                         length=signal.length,
                         is_signed=signal.is_signed,
+                        raw_minimum=(
+                            -(1 << (signal.length - 1)) if signal.is_signed else 0
+                        ),
+                        raw_maximum=(
+                            (1 << (signal.length - 1)) - 1
+                            if signal.is_signed
+                            else (1 << signal.length) - 1
+                        ),
                         scale=signal.scale,
                         offset=signal.offset,
-                        minimum=signal.minimum,
-                        maximum=signal.maximum,
+                        physical_minimum=signal.minimum,
+                        physical_maximum=signal.maximum,
                         unit=signal.unit or None,
-                        choices=(
+                        raw_choices=(
                             {int(value): str(label) for value, label in signal.choices.items()}
                             if signal.choices
                             else None
