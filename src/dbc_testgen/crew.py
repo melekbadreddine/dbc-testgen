@@ -16,26 +16,44 @@ class TestGenerationError(RuntimeError):
     """Raised when configuration or structured agent output is invalid."""
 
 
-def _openrouter_llm() -> LLM:
+def _openrouter_llm(
+    model: str | None = None, setting_name: str = "OPENROUTER_MODEL"
+) -> LLM:
     """Build an OpenRouter LLM client from environment configuration."""
     load_dotenv()
     api_key = os.getenv("OPENROUTER_API_KEY")
-    model = os.getenv("OPENROUTER_MODEL")
+    model = model or os.getenv(setting_name)
     if not api_key:
         raise TestGenerationError("OPENROUTER_API_KEY is not configured.")
     if not model:
-        raise TestGenerationError("OPENROUTER_MODEL is not configured.")
+        raise TestGenerationError(f"{setting_name} is not configured.")
     if not model.endswith(":free"):
         raise TestGenerationError(
-            "OPENROUTER_MODEL must name an OpenRouter free model ending in ':free'."
+            f"{setting_name} must name an OpenRouter free model ending in ':free'."
         )
     model_name = model if model.startswith("openrouter/") else f"openrouter/{model}"
     return LLM(model=model_name, api_key=api_key, base_url=OPENROUTER_BASE_URL)
 
 
-def create_crew(llm: LLM | str | None = None) -> Crew:
-    """Create the Test Engineer and QA Reviewer in sequential order."""
-    configured_llm = llm or _openrouter_llm()
+def create_crew(
+    llm: LLM | str | None = None,
+    reviewer_llm: LLM | str | None = None,
+) -> Crew:
+    """Create the sequential crew, allowing a separate optional reviewer model."""
+    load_dotenv()
+    if llm is not None:
+        configured_llm = llm
+        configured_reviewer_llm = reviewer_llm or configured_llm
+    else:
+        configured_llm = _openrouter_llm()
+        if reviewer_llm is not None:
+            configured_reviewer_llm = reviewer_llm
+        elif os.getenv("OPENROUTER_REVIEW_MODEL"):
+            configured_reviewer_llm = _openrouter_llm(
+                setting_name="OPENROUTER_REVIEW_MODEL"
+            )
+        else:
+            configured_reviewer_llm = configured_llm
     test_engineer = Agent(
         role="Test Engineer",
         goal="Generate DBC-supported proposed QA scenarios for each relevant signal.",
@@ -56,7 +74,7 @@ def create_crew(llm: LLM | str | None = None) -> Crew:
             "boundary coverage, invalid value domain labels, and inconsistencies. "
             "Keep generated test scenarios clearly marked as proposals."
         ),
-        llm=configured_llm,
+        llm=configured_reviewer_llm,
         allow_delegation=False,
         verbose=False,
     )

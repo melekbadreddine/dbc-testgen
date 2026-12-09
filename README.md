@@ -14,9 +14,10 @@ The package uses OpenRouter through an OpenAI-compatible endpoint. API credentia
 and model settings will be read from environment variables by the orchestration
 component. Do not commit secrets or `.env` files.
 
-Configure `OPENROUTER_API_KEY` and `OPENROUTER_MODEL` in the environment. The
-model value must identify an OpenRouter free model ending in `:free`; the
-orchestration code adds the `openrouter/` provider prefix when needed.
+Add your API key to the ignored `.env` file. `OPENROUTER_MODEL` selects the Test
+Engineer model; optional `OPENROUTER_REVIEW_MODEL` selects the QA Reviewer model.
+Both model IDs must identify OpenRouter free models ending in `:free`. If the
+review model is empty or unset, both agents use `OPENROUTER_MODEL`.
 
 ## Development
 
