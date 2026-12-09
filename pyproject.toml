@@ -18,6 +18,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 
+[project.scripts]
+dbc-testgen = "dbc_testgen.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

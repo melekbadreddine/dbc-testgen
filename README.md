@@ -33,8 +33,14 @@ Run the focused test suite with:
 pytest
 ```
 
-## Current implementation
+## Usage
 
-The DBC parser and sequential Test Engineer / QA Reviewer orchestration are
-implemented. JSON and CSV report generation and the command-line entry point are
-planned for a later milestone.
+After installing the project, run:
+
+```sh
+dbc-testgen path/to/input.dbc --output-dir reports
+```
+
+The command writes `test_cases.json` with reviewed cases and review findings, and
+`test_cases.csv` with one row per proposed case. Both files label cases as
+proposed; they are not validated automotive tests.
